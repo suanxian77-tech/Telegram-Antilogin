@@ -6,14 +6,39 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-import config as _local_config
+try:
+    import config as _local_config
+except ModuleNotFoundError as error:
+    if error.name != "config":
+        raise
+    _local_config = None
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 
 
+_ENV_KEYS = (
+    "API_ID",
+    "API_HASH",
+    "BOT_TOKEN",
+    "ADMIN_IDS",
+    "MERCHANT_ID",
+    "PAYMENT_TOKEN",
+    "PAYMENT_RETURN_URL",
+)
+
+
 def _configured(name: str, default):
-    return getattr(_local_config, name, default)
+    if _local_config is not None and hasattr(_local_config, name):
+        return getattr(_local_config, name)
+    if name in _ENV_KEYS:
+        value = os.getenv(name, "").strip()
+        if value:
+            if name == "ADMIN_IDS":
+                parts = value.strip("[]").split(",")
+                return [p.strip().strip("\"'") for p in parts if p.strip()]
+            return value
+    return default
 
 
 def _positive_int(name: str, default: int) -> int:
